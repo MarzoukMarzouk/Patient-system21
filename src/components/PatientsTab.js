@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import * as API from '@/lib/api';
 
 function formatDate(d) {
@@ -62,6 +62,14 @@ export default function PatientsTab({ patients, hasPerm, loadPatients, loadExits
     .filter(p => !filters.ageClassification || (p.ageClassification || '') === filters.ageClassification)
     .sort((a, b) => {
       if (!sortField) return parseInt(a.fileNumber || 0) - parseInt(b.fileNumber || 0);
+      if (sortField === 'stateExpenseEndDate') {
+        const da = a.stateExpenseEndDate || '';
+        const db = b.stateExpenseEndDate || '';
+        if (!da && !db) return 0;
+        if (!da) return 1;
+        if (!db) return -1;
+        return sortDir === 'asc' ? da.localeCompare(db) : db.localeCompare(da);
+      }
       const va = (a[sortField] || '').toString();
       const vb = (b[sortField] || '').toString();
       const cmp = va.localeCompare(vb, 'ar', { numeric: true });
@@ -195,6 +203,7 @@ export default function PatientsTab({ patients, hasPerm, loadPatients, loadExits
               <th>تاريخ الدخول</th><th>ت.دخول القسم</th><th>التشخيص</th>
               <th>رقم القيد</th>
               <th style={{cursor:'pointer'}} onClick={() => handleSort('category')}>الفئة{sortArrow('category')}</th>
+              <th style={{cursor:'pointer'}} onClick={() => handleSort('stateExpenseEndDate')}>تاريخ نهاية النفقة{sortArrow('stateExpenseEndDate')}</th>
               <th>الهوية</th><th>الرقم القومي</th>
               <th>تاريخ الميلاد</th><th>العمر</th><th>تصنيف العمر</th>
               <th>كلوزاباكس</th><th>مريض باطنة</th><th>الأمراض الباطنية</th>
@@ -225,6 +234,7 @@ export default function PatientsTab({ patients, hasPerm, loadPatients, loadExits
                     <td>{p.diagnosis}</td>
                     <td>{p.enrolmentNumber}</td>
                     <td>{p.category}</td>
+                    <td>{formatDate(p.stateExpenseEndDate)}</td>
                     <td>{p.identity}</td>
                     <td>{p.nationalId}</td>
                     <td>{formatDate(p.dateOfBirth)}</td>
@@ -312,7 +322,7 @@ export default function PatientsTab({ patients, hasPerm, loadPatients, loadExits
               <tr key={idx}>
                 {Object.entries(printData.cols).filter(([_, show]) => show).map(([key]) => {
                   let val = p[key] || '';
-                  if (key === 'dateOfEntry' || key === 'dateOfBirth') {
+                  if (key === 'dateOfEntry' || key === 'dateOfBirth' || key === 'stateExpenseEndDate') {
                     const parts = val.split('-');
                     if (parts.length === 3) val = `${parts[2]}-${parts[1]}-${parts[0]}`;
                   }
@@ -665,12 +675,12 @@ function PatientModal({ patient, onSave, onClose, onDelete }) {
 
 function PrintModal({ patients, filter, onClose, onConfirm }) {
   const [cols, setCols] = useState({
-    fileNumber: true, patientName: true, dateOfEntry: true, diagnosis: true, enrolmentNumber: true, category: true, identity: true, nationalId: true, dateOfBirth: true, age: true, ageClassification: true, departmentEntryDate: true, clozapax: true, internalPatient: true, internalDiseases: true, status: true
+    fileNumber: true, patientName: true, dateOfEntry: true, diagnosis: true, enrolmentNumber: true, category: true, stateExpenseEndDate: true, identity: true, nationalId: true, dateOfBirth: true, age: true, ageClassification: true, departmentEntryDate: true, clozapax: true, internalPatient: true, internalDiseases: true, status: true
   });
   const [loading, setLoading] = useState(false);
 
   const colLabels = {
-    fileNumber: 'رقم الملف', patientName: 'اسم المريض', dateOfEntry: 'تاريخ الدخول', diagnosis: 'التشخيص', enrolmentNumber: 'رقم القيد', category: 'الفئة', identity: 'الهوية', nationalId: 'الرقم القومي', dateOfBirth: 'تاريخ الميلاد', age: 'العمر', ageClassification: 'تصنيف العمر', departmentEntryDate: 'ت.دخول القسم', clozapax: 'كلوزاباكس', internalPatient: 'مريض باطنة', internalDiseases: 'الأمراض الباطنية', status: 'الحالة'
+    fileNumber: 'رقم الملف', patientName: 'اسم المريض', dateOfEntry: 'تاريخ الدخول', diagnosis: 'التشخيص', enrolmentNumber: 'رقم القيد', category: 'الفئة', stateExpenseEndDate: 'تاريخ نهاية النفقة', identity: 'الهوية', nationalId: 'الرقم القومي', dateOfBirth: 'تاريخ الميلاد', age: 'العمر', ageClassification: 'تصنيف العمر', departmentEntryDate: 'ت.دخول القسم', clozapax: 'كلوزاباكس', internalPatient: 'مريض باطنة', internalDiseases: 'الأمراض الباطنية', status: 'الحالة'
   };
 
   const handlePrint = () => {
